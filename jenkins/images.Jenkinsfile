@@ -8,8 +8,8 @@ pipeline {
     parameters {
         string(
             name: 'DOCKERHUB_USER',
-            defaultValue: '',
-            description: 'amandiii'
+            defaultValue: 'amandiii',
+            description: 'Docker Hub username'
         )
     }
 
