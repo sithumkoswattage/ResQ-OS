@@ -2,7 +2,7 @@
 // Jenkins credentials needed (all "Secret text"):
 //   azure-client-id, azure-client-secret, azure-tenant-id, azure-subscription-id, resqos-jwt-secret
 pipeline {
-  agent any
+  agent {label 'rootless-docker'}
   parameters {
     string(name: 'DOCKERHUB_USER',
            defaultValue: 'amandiii',
