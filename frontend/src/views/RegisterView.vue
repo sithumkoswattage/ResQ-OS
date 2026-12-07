@@ -32,15 +32,33 @@
 
         <template v-else>
           <h2 class="text-3xl font-bold tracking-tight text-white">
-            {{ isSetup ? 'Create the administrator' : 'Create a field account' }}
+            {{ isSetup ? 'Create the administrator' : 'Create an account' }}
           </h2>
           <p class="mt-2 text-sm text-slate-300">
             {{ isSetup
               ? 'This system has no accounts yet. The account you create now is the first administrator, and can then add dispatchers, field units and other admins.'
-              : 'Sign up as a field responder. An administrator links your account to a unit before you can take dispatches.' }}
+              : 'Join ResQ-OS. Choose how you will use it.' }}
           </p>
 
           <form class="mt-5 space-y-4" novalidate @submit.prevent="handleSubmit">
+            <fieldset v-if="!isSetup">
+              <legend class="sr-only">Account type</legend>
+              <div class="grid grid-cols-2 gap-3">
+                <label
+                  v-for="option in roleOptions"
+                  :key="option.value"
+                  class="cursor-pointer rounded-2xl border px-4 py-3 transition-colors"
+                  :class="role === option.value
+                    ? 'border-rose-500 bg-rose-950/40 text-white'
+                    : 'border-white/12 bg-black/20 text-slate-300 hover:border-white/25'"
+                >
+                  <input v-model="role" type="radio" name="role" :value="option.value" class="sr-only" />
+                  <span class="block text-base font-semibold">{{ option.label }}</span>
+                  <span class="block text-xs text-slate-400 mt-0.5">{{ option.hint }}</span>
+                </label>
+              </div>
+            </fieldset>
+
             <label class="block">
               <span class="sr-only">Username</span>
               <input v-model="username" type="text" autocomplete="username" placeholder="Username" required :class="inputClass" />
@@ -128,6 +146,11 @@ const isSubmitting = ref(false)
 const errorMessage = ref('')
 const loadingStatus = ref(true)
 const isSetup = ref(false)
+const role = ref('dispatcher')
+const roleOptions = [
+  { value: 'dispatcher', label: 'Dispatcher', hint: 'Dashboard, incidents, map' },
+  { value: 'responder', label: 'Field unit', hint: 'Receive dispatches' }
+]
 
 const inputClass = 'w-full h-14.5 rounded-2xl border border-white/12 bg-black/20 focus:bg-black/30 pl-4 pr-12 text-base text-white placeholder-slate-400 outline-none transition-all focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15'
 
@@ -167,11 +190,12 @@ const handleSubmit = async () => {
   isSubmitting.value = true
   try {
     const body = { username: name, email: mail, password: password.value }
+    if (!isSetup.value) body.role = role.value
     await api.post(isSetup.value ? '/auth/setup' : '/auth/register', body)
   } catch (err) {
     if (err.response?.data?.code === 'setup_complete') {
       isSetup.value = false
-      errorMessage.value = 'Someone has already set up this system. You can sign up as a field responder instead.'
+      errorMessage.value = 'Someone has already set up this system. You can sign up as a dispatcher or field unit instead.'
     } else {
       errorMessage.value = messageFrom(err, 'Could not create the account.')
     }

@@ -9,6 +9,7 @@ const mongoose = require('mongoose');
 
 const MIN_PASSWORD_LENGTH = 8;
 const SETUP_LOCK_ID = 'initialAdminSetup';
+const PUBLIC_ROLES = ['dispatcher', 'responder'];
 
 // Reads and checks username/email/password from a sign-up body.
 // Returns { error } or { username, email, password }.
@@ -89,9 +90,11 @@ router.post('/setup', async (req, res) => {
 
 router.post('/register', async (req, res) => {
     try {
-        const { role } = req.body || {};
-        if (role && role !== 'responder') {
-            return res.status(403).json({ message: "Public registration is only available for responder accounts. Contact an administrator to provision a dispatcher account." });
+        // Anyone may sign up as a dispatcher or a field responder. Administrator
+        // accounts come only from first-run setup or an existing admin.
+        const role = req.body?.role ?? 'responder';
+        if (!PUBLIC_ROLES.includes(role)) {
+            return res.status(403).json({ message: "You can sign up as a dispatcher or a field unit. Administrator accounts are created by an existing administrator." });
         }
         const fields = readAccountFields(req.body);
         if (fields.error) return res.status(400).json({ message: fields.error });
@@ -100,8 +103,9 @@ router.post('/register', async (req, res) => {
         const existing = await User.findOne({ $or: [{ email }, { username }] });
         if (existing) return res.status(400).json({ message: "User with this email or username already exists" });
 
-        const user = await User.create({ username, email, password: await bcrypt.hash(password, 10), role: 'responder' });
-        await audit.record({ actorId: user._id, actorName: user.username, actorRole: 'responder', action: 'user.created', targetType: 'user', targetId: String(user._id), ip: req.ip, summary: `"${user.username}" signed up as a field responder`, meta: { role: 'responder', via: 'register' } });
+        const user = await User.create({ username, email, password: await bcrypt.hash(password, 10), role });
+        const roleLabel = role === 'dispatcher' ? 'a dispatcher' : 'a field responder';
+        await audit.record({ actorId: user._id, actorName: user.username, actorRole: role, action: 'user.created', targetType: 'user', targetId: String(user._id), ip: req.ip, summary: `"${user.username}" signed up as ${roleLabel}`, meta: { role, via: 'register' } });
 
         res.status(201).json({ message: "User registered successfully" });
     } catch (err) {

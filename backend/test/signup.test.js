@@ -66,9 +66,18 @@ test('first-run setup and sign-up', { skip }, async (t) => {
         assert.equal(login.data.role, 'admin');
     });
 
-    await t.test('public sign-up creates responders only', async () => {
+    await t.test('public sign-up can create dispatchers but never admins', async () => {
         const denied = await call('POST', '/auth/register', { username: 'sneaky', email: 'sneaky@test.local', password, role: 'admin' });
         assert.equal(denied.status, 403);
+        assert.equal(await User.exists({ username: 'sneaky' }), null);
+
+        const created = await call('POST', '/auth/register', { username: 'desk1', email: 'desk1@test.local', password, role: 'dispatcher' });
+        assert.equal(created.status, 201);
+        const login = await call('POST', '/auth/login', { identifier: 'desk1', password });
+        assert.equal(login.data.role, 'dispatcher');
+    });
+
+    await t.test('public sign-up defaults to responder', async () => {
 
         const created = await call('POST', '/auth/register', { username: 'medic7', email: 'Medic7@Test.local', password });
         assert.equal(created.status, 201);
