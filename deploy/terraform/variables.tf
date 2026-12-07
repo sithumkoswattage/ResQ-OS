@@ -1,7 +1,7 @@
 variable "location" {
   description = "Azure region. Student subscriptions are often limited to a few regions; change this if apply is rejected."
   type        = string
-  default     = "southeastasia"
+  default = "indiasouthcentral"
 }
 
 variable "vm_size" {
