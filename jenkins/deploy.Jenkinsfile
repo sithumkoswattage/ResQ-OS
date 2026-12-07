@@ -19,7 +19,7 @@ pipeline {
     choice(name: 'ACTION',
            choices: ['apply', 'destroy'],
            description: 'destroy removes Azure infrastructure')
-}
+  }
   environment {
     ARM_CLIENT_ID       = credentials('azure-client-id')
     ARM_CLIENT_SECRET   = credentials('azure-client-secret')
@@ -36,13 +36,41 @@ pipeline {
     }
     stage('Terraform destroy') {
       when { expression { params.ACTION == 'destroy' } }
-      steps { dir('deploy/terraform') { sh 'terraform destroy -input=false -auto-approve' } }
+      steps {
+        error('Destroy is temporarily disabled. Do not delete Azure resources during initial deployment.')
+      }
     }
+    stage('Terraform plan') {
+      when { expression { params.ACTION == 'apply' } }
+      steps {
+        dir('deploy/terraform') {
+          withEnv(["TF_VAR_ssh_source_address_prefix=${params.SSH_SOURCE_ADDRESS_PREFIX}"]) {
+            sh '''
+              test -n "$TF_VAR_ssh_source_address_prefix" || {
+                echo "SSH_SOURCE_ADDRESS_PREFIX is required"
+                exit 1
+              }
+              terraform validate
+              terraform plan -input=false -out=tfplan
+            '''
+          }
+        }
+      }
+    }
+
+    stage('Approve Azure infrastructure') {
+      when { expression { params.ACTION == 'apply' } }
+      steps {
+        input message: 'Review the Terraform plan. Approve creation of Azure resources?',
+              ok: 'Approve and continue'
+      }
+    }
+
     stage('Terraform apply') {
       when { expression { params.ACTION == 'apply' } }
       steps {
         dir('deploy/terraform') {
-          sh 'terraform validate && terraform apply -input=false -auto-approve'
+          sh 'terraform apply -input=false tfplan'
         }
       }
     }
