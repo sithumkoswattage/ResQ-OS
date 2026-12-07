@@ -4,10 +4,22 @@
 pipeline {
   agent any
   parameters {
-    string(name: 'DOCKERHUB_USER', defaultValue: '', description: 'Your Docker Hub username')
-    string(name: 'IMAGE_TAG', defaultValue: 'latest', description: 'Image tag to deploy')
-    choice(name: 'ACTION', choices: ['apply', 'destroy'], description: 'destroy removes everything in Azure')
-  }
+    string(name: 'DOCKERHUB_USER',
+           defaultValue: 'amandiii',
+           description: 'Your Docker Hub username')
+
+    string(name: 'IMAGE_TAG',
+           defaultValue: 'latest',
+           description: 'Image tag to deploy')
+
+    string(name: 'SSH_SOURCE_ADDRESS_PREFIX',
+           defaultValue: '',
+           description: 'University public IPv4 address with /32')
+
+    choice(name: 'ACTION',
+           choices: ['apply', 'destroy'],
+           description: 'destroy removes Azure infrastructure')
+}
   environment {
     ARM_CLIENT_ID       = credentials('azure-client-id')
     ARM_CLIENT_SECRET   = credentials('azure-client-secret')
