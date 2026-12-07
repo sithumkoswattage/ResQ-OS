@@ -40,6 +40,11 @@ const registerLimiter = createRateLimiter({
 });
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth/register', registerLimiter);
+app.use('/api/auth/setup', createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    message: 'Too many setup attempts. Please try again later.'
+}));
 
 app.use('/api/auth', authRoutes);
 // Dispatchers and administrators share the operational APIs; verifyToken

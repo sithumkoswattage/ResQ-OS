@@ -7,6 +7,10 @@ The dispatcher Resources, Incidents, and Command Center pages use the authentica
 
 ## Account registration
 
+**First-run setup:** on a brand-new database with no accounts, the login page shows "Create the first administrator account" (`/register`). It creates one admin and then closes for good (`GET /api/auth/setup-status`, `POST /api/auth/setup`); after that, admins add other accounts from the admin console.
+
+**Sign-up:** the login page's "Create one" link (`/register`) lets anyone create a field responder account; an admin then links it to a unit.
+
 `POST /api/auth/register` is public and can create responder accounts only. Attempts to submit another role, including `dispatcher`, are rejected. There are no default credentials. A trusted administrator can provision a dispatcher account by running `node createDispatcher.js` from `backend`; the script hashes the password before saving it.
 
 Dispatcher API endpoints (all require a dispatcher bearer token):

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import LoginView from '../views/LoginView.vue'
+import RegisterView from '../views/RegisterView.vue'
 import DispatcherLayout from '../layouts/DispatcherLayout.vue'
 import AdminLayout from '../layouts/AdminLayout.vue'
 import DashboardView from '../views/DispatcherDashboardView.vue'
@@ -21,6 +22,11 @@ const routes = [
     path: '/',
     name: 'login',
     component: LoginView
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: RegisterView
   },
   {
     path: '/dispatcher',
@@ -74,7 +80,7 @@ router.beforeEach((to) => {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
     if (!allowed.includes(role)) return homeFor(role)
-  } else if (to.name === 'login' && token && role) {
+  } else if ((to.name === 'login' || to.name === 'register') && token && role) {
     return homeFor(role)
   }
   return true

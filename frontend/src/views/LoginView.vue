@@ -49,6 +49,15 @@
           <span class="font-medium">Secure access for dispatch, field and administration teams</span>
         </div>
 
+        <RouterLink
+          v-if="needsSetup"
+          to="/register"
+          class="mt-5 block rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-100 hover:bg-emerald-950/50 transition-colors"
+        >
+          <span class="font-semibold">No accounts yet.</span>
+          Create the first administrator account →
+        </RouterLink>
+
         <form class="mt-5 space-y-4" @submit.prevent="handleLogin">
           <!-- Operator ID -->
           <div class="relative">
@@ -115,7 +124,15 @@
           </div>
 
           <div
-            v-if="sessionNotice"
+            v-if="route.query.created"
+            class="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-100"
+            role="status"
+          >
+            Account created. Sign in with your new username and password.
+          </div>
+
+          <div
+            v-else-if="sessionNotice"
             class="rounded-xl border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"
             role="status"
           >
@@ -178,13 +195,18 @@
             </svg>
           </button>
         </form>
+
+        <p class="mt-6 text-center text-sm text-slate-400">
+          Don't have an account?
+          <RouterLink to="/register" class="font-semibold text-rose-500 hover:text-rose-400">Create one</RouterLink>
+        </p>
       </div>
     </main>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import loginBg from '../assets/login-bg.jpg'
 import fieldBg from '../assets/field-bg.jpg'
@@ -199,6 +221,17 @@ const rememberMe = ref(false)
 const showPassword = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
+const needsSetup = ref(false)
+
+// A brand-new installation has no accounts: offer the first-run admin setup.
+onMounted(async () => {
+  try {
+    const { data } = await api.get('/auth/setup-status')
+    needsSetup.value = Boolean(data?.needsSetup)
+  } catch {
+    needsSetup.value = false
+  }
+})
 
 // Shown after the app signed you out (expired session or suspended account).
 const sessionNotice = computed(() => ({
