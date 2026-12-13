@@ -397,12 +397,12 @@ h1 {
   min-height: 40px;
   padding: 0 14px;
   color: #fff;
-  background: #cf3542;
-  box-shadow: 0 5px 12px rgb(207 53 66 / 16%);
+  background: #c83240;
+  box-shadow: 0 5px 12px rgb(200 50 64 / 16%);
 }
 
 .primary-button:hover {
-  background: #b92d39;
+  background: #ab2633;
   transform: translateY(-1px);
 }
 
@@ -448,7 +448,7 @@ h1 {
 }
 
 .tone-red {
-  color: #cf3542;
+  color: #c83240;
   background: #fff0f0;
 }
 

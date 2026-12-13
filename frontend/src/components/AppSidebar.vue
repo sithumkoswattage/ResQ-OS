@@ -1,7 +1,8 @@
 <template>
   <aside class="sidebar">
     <div class="logo">
-      ResQ-OS
+      <span class="logo-mark"><ShieldCheck :size="20" aria-hidden="true" /></span>
+      <span>ResQ<span class="logo-accent">-OS</span></span>
     </div>
 
     <nav class="sidebar-nav">
@@ -83,9 +84,29 @@ const isAdmin = getRole() === 'admin'
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 24px 20px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e11d48, #ea580c);
+  color: #fff;
+}
+
+.logo-accent {
+  color: #f43f5e;
 }
 
 .sidebar-nav {
@@ -113,7 +134,7 @@ const isAdmin = getRole() === 'admin'
 
 .sidebar-link.router-link-active,
 .sidebar-link.router-link-exact-active {
-  background-color: #4f46e5;
+  background-color: #c83240;
   color: white;
 }
 
