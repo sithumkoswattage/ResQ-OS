@@ -11,8 +11,8 @@
           <span class="sample-dot"></span>{{ loadError ? 'Data unavailable' : 'Connected data' }}
         </span>
         <RouterLink class="primary-button" to="/dispatcher/incidents">
-          <Plus :size="18" aria-hidden="true" />
           <span>View incidents</span>
+          <ArrowRight :size="16" aria-hidden="true" />
         </RouterLink>
       </div>
     </header>
@@ -167,7 +167,6 @@ import {
   HeartPulse,
   Info,
   MapPin,
-  Plus,
   Radio,
   ShieldAlert,
   Truck
@@ -394,16 +393,33 @@ h1 {
 }
 
 .primary-button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
+  border: 1px solid #c83240;
   color: #fff;
   background: #c83240;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
   box-shadow: 0 5px 12px rgb(200 50 64 / 16%);
 }
 
 .primary-button:hover {
   background: #ab2633;
+  border-color: #ab2633;
   transform: translateY(-1px);
+}
+
+.primary-button:focus-visible {
+  outline: 2px solid rgb(200 50 64 / 35%);
+  outline-offset: 2px;
+}
+
+.primary-button svg {
+  flex-shrink: 0;
 }
 
 .stats-grid {
