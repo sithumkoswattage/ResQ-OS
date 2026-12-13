@@ -21,11 +21,13 @@ const routes = [
   {
     path: '/',
     name: 'login',
+    meta: { title: 'Sign in' },
     component: LoginView
   },
   {
     path: '/register',
     name: 'register',
+    meta: { title: 'Set up' },
     component: RegisterView
   },
   {
@@ -33,12 +35,12 @@ const routes = [
     component: DispatcherLayout,
     meta: { roles: ['dispatcher', 'admin'] },
     children: [
-      { path: '', name: 'dispatcher', component: DashboardView },
-      { path: 'incidents', name: 'incidents', component: IncidentsView },
-      { path: 'incidents/:id', name: 'incident-details', component: IncidentDetailsView },
-      { path: 'resources', name: 'resources', component: ResourcesView },
-      { path: 'command-center', name: 'command-center', component: CommandCenterView },
-      { path: 'alerts', name: 'alerts', component: AlertsView }
+      { path: '', name: 'dispatcher', component: DashboardView, meta: { title: 'Dashboard' } },
+      { path: 'incidents', name: 'incidents', component: IncidentsView, meta: { title: 'Incidents' } },
+      { path: 'incidents/:id', name: 'incident-details', component: IncidentDetailsView, meta: { title: 'Incident' } },
+      { path: 'resources', name: 'resources', component: ResourcesView, meta: { title: 'Resources' } },
+      { path: 'command-center', name: 'command-center', component: CommandCenterView, meta: { title: 'Command Center' } },
+      { path: 'alerts', name: 'alerts', component: AlertsView, meta: { title: 'Alerts' } }
     ]
   },
   {
@@ -46,17 +48,17 @@ const routes = [
     component: AdminLayout,
     meta: { roles: ['admin'] },
     children: [
-      { path: '', name: 'admin', component: AdminOverviewView },
-      { path: 'users', name: 'admin-users', component: AdminUsersView },
-      { path: 'units', name: 'admin-units', component: AdminUnitsView },
-      { path: 'audit', name: 'admin-audit', component: AdminAuditView }
+      { path: '', name: 'admin', component: AdminOverviewView, meta: { title: 'Admin overview' } },
+      { path: 'users', name: 'admin-users', component: AdminUsersView, meta: { title: 'Accounts' } },
+      { path: 'units', name: 'admin-units', component: AdminUnitsView, meta: { title: 'Units' } },
+      { path: 'audit', name: 'admin-audit', component: AdminAuditView, meta: { title: 'Activity log' } }
     ]
   },
   {
     path: '/field',
     name: 'field',
     component: FieldDashboard,
-    meta: { roles: ['responder'] }
+    meta: { roles: ['responder'], title: 'Field' }
   },
   {
     path: '/:pathMatch(.*)*',
@@ -84,6 +86,11 @@ router.beforeEach((to) => {
     return homeFor(role)
   }
   return true
+})
+
+router.afterEach((to) => {
+  const title = [...to.matched].reverse().find((record) => record.meta.title)?.meta.title
+  document.title = title ? `${title} · ResQ-OS` : 'ResQ-OS'
 })
 
 export default router
