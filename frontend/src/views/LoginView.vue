@@ -173,10 +173,22 @@
               />
               <span class="text-base text-slate-400 group-hover:text-slate-200 transition-colors">Remember Me</span>
             </label>
-            <a href="#" class="text-base font-semibold text-rose-600 hover:text-rose-400 transition-colors">
+            <button
+              type="button"
+              class="text-base font-semibold text-rose-600 hover:text-rose-400 transition-colors"
+              :aria-expanded="showResetHelp"
+              @click="showResetHelp = !showResetHelp"
+            >
               Forgot Password?
-            </a>
+            </button>
           </div>
+          <p
+            v-if="showResetHelp"
+            class="rounded-xl border border-slate-600/60 bg-slate-900/50 px-4 py-3 text-sm text-slate-300"
+          >
+            Passwords are reset by an administrator. Ask your ResQ-OS administrator to set a new one for you
+            in <strong class="text-slate-100">Admin → Accounts</strong>.
+          </p>
 
           <!-- Submit Button with Dynamic Theme -->
           <button
@@ -219,6 +231,7 @@ const username = ref('')
 const password = ref('')
 const rememberMe = ref(false)
 const showPassword = ref(false)
+const showResetHelp = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 const needsSetup = ref(false)
