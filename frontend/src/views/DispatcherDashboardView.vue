@@ -65,7 +65,12 @@
             </span>
             <ChevronRight class="row-chevron" :size="17" aria-hidden="true" />
           </RouterLink>
-          <p v-if="!loading && !recentIncidents.length" class="empty-message">No incidents have been reported.</p>
+          <div v-if="!loading && !recentIncidents.length" class="empty-message">
+            <p>No incidents have been reported.</p>
+            <RouterLink class="empty-link" :to="{ path: '/dispatcher/incidents', query: { new: '1' } }">
+              Report first incident <ArrowRight :size="14" aria-hidden="true" />
+            </RouterLink>
+          </div>
         </div>
       </section>
 
@@ -101,7 +106,12 @@
               <span></span>{{ unit.statusLabel }}
             </span>
           </li>
-          <li v-if="!loading && !units.length" class="empty-message">No resources have been added.</li>
+          <li v-if="!loading && !units.length" class="empty-message">
+            <p>No units registered yet. Add your response units before reporting incidents so you can dispatch them.</p>
+            <RouterLink class="empty-link" :to="{ path: '/dispatcher/resources', query: { new: '1' } }">
+              Add first unit <ArrowRight :size="14" aria-hidden="true" />
+            </RouterLink>
+          </li>
         </ul>
 
         <RouterLink class="secondary-button" to="/dispatcher/resources">
@@ -535,6 +545,25 @@ h1 {
   padding: 16px 0;
   color: #8993a4;
   font-size: 11px;
+}
+
+.empty-message p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.empty-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #c83240;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.empty-link:hover {
+  text-decoration: underline;
 }
 
 .incident-row {

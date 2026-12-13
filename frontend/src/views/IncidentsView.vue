@@ -38,22 +38,10 @@
             <option value="low">Low</option>
           </select>
         </label>
-        <label>
-          Location
-          <input v-model.trim="form.location" required maxlength="240" placeholder="Grandpass, Colombo" />
-        </label>
-        <label>
-          Latitude
-          <input v-model.number="form.latitude" type="number" min="-90" max="90" step="any" required />
-        </label>
-        <label>
-          Longitude
-          <input v-model.number="form.longitude" type="number" min="-180" max="180" step="any" required />
-        </label>
         <div class="full-width map-picker">
           <span class="map-hint">
             <MapPin :size="14" aria-hidden="true" />
-            Click the map to place the incident{{ geocoding ? ' · looking up address…' : '' }}
+            Click the map to set the location{{ geocoding ? ' · looking up address…' : '' }}
           </span>
           <div class="picker-map">
             <LMap
@@ -78,7 +66,35 @@
               />
             </LMap>
           </div>
+          <div class="coordinates-line">
+            <span v-if="hasFormPoint" class="coordinates">
+              {{ form.latitude.toFixed(6) }}, {{ form.longitude.toFixed(6) }}
+            </span>
+            <span v-else class="coordinates missing">No location set yet</span>
+            <button
+              class="link-button"
+              type="button"
+              :aria-expanded="editingCoordinates"
+              @click="editingCoordinates = !editingCoordinates"
+            >
+              {{ editingCoordinates ? 'Hide coordinates' : 'Edit coordinates' }}
+            </button>
+          </div>
+          <div v-if="editingCoordinates" class="coordinate-inputs">
+            <label>
+              Latitude
+              <input v-model.number="form.latitude" type="number" min="-90" max="90" step="any" required />
+            </label>
+            <label>
+              Longitude
+              <input v-model.number="form.longitude" type="number" min="-180" max="180" step="any" required />
+            </label>
+          </div>
         </div>
+        <label class="full-width">
+          Location
+          <input v-model.trim="form.location" required maxlength="240" placeholder="Filled in from the map, or type an address" />
+        </label>
         <label class="full-width">
           Description
           <textarea v-model.trim="form.description" maxlength="2000" rows="3" placeholder="Relevant details for responding units"></textarea>
@@ -130,7 +146,10 @@
       <div v-else class="empty-state">
         <Siren :size="28" aria-hidden="true" />
         <h3>No incidents reported</h3>
-        <p>Create an incident to add it to the dispatch queue and map.</p>
+        <p>Report an incident to add it to the dispatch queue and map. Make sure response units are registered on the Resources page so you can dispatch them.</p>
+        <button v-if="!formVisible" class="primary-button empty-action" type="button" @click="openForm">
+          <Plus :size="17" aria-hidden="true" /> Report first incident
+        </button>
       </div>
     </section>
   </section>
@@ -138,12 +157,13 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { MapPin, Plus, Siren } from 'lucide-vue-next'
 import { LCircleMarker, LMap, LTileLayer } from '@vue-leaflet/vue-leaflet'
 import 'leaflet/dist/leaflet.css'
 import api from '../services/api'
 import { connectStream } from '../services/stream'
+import { notify } from '../services/feedback'
 
 const pickerZoom = ref(12)
 const pickerCenter = ref([6.9271, 79.8612])
@@ -206,17 +226,33 @@ const saving = ref(false)
 const resolvingId = ref('')
 const errorMessage = ref('')
 const formVisible = ref(false)
-const form = reactive({
+const editingCoordinates = ref(false)
+// No point until the dispatcher clicks the map (or types coordinates), so an
+// incident is never filed at the default map centre by accident.
+const emptyForm = () => ({
   title: '',
   type: '',
   priority: 'medium',
   location: '',
-  latitude: 6.9271,
-  longitude: 79.8612,
+  latitude: null,
+  longitude: null,
   description: ''
 })
+const form = reactive(emptyForm())
+
+function openForm() {
+  formVisible.value = true
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const route = useRoute()
+const router = useRouter()
 
 onMounted(() => {
+  if (route.query.new) {
+    openForm()
+    router.replace({ query: {} })
+  }
   loadIncidents()
   closeStream = connectStream({
     'incident:created': upsertIncident,
@@ -252,22 +288,20 @@ async function loadIncidents({ quiet = false } = {}) {
 }
 
 async function createIncident() {
-  saving.value = true
   errorMessage.value = ''
+  if (!hasFormPoint.value) {
+    errorMessage.value = 'Click the map to set the incident location.'
+    return
+  }
+  saving.value = true
   try {
     const { data } = await api.post('/incidents', { ...form })
     upsertIncident(data)
     autoLocation = ''
-    Object.assign(form, {
-      title: '',
-      type: '',
-      priority: 'medium',
-      location: '',
-      latitude: 6.9271,
-      longitude: 79.8612,
-      description: ''
-    })
+    Object.assign(form, emptyForm())
+    editingCoordinates.value = false
     formVisible.value = false
+    notify(`Incident ${data.code} reported.`)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'Unable to create this incident.'
   } finally {
@@ -281,6 +315,7 @@ async function resolveIncident(incident) {
   try {
     const { data } = await api.patch(`/incidents/${incident._id}`, { status: 'resolved' })
     incidents.value = incidents.value.map((item) => item._id === incident._id ? data : item)
+    notify(`${incident.code} marked as resolved.`)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'Unable to resolve this incident.'
   } finally {
@@ -451,6 +486,34 @@ textarea { resize: vertical; }
   border-radius: 8px;
 }
 .picker-map :deep(.leaflet-container) { cursor: crosshair; }
+.coordinates-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+}
+.coordinates { color: #566176; font-variant-numeric: tabular-nums; }
+.coordinates.missing { color: #8993a4; font-style: italic; }
+.link-button {
+  border: 0;
+  padding: 2px 0;
+  background: none;
+  color: #c83240;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.link-button:hover { text-decoration: underline; }
+.coordinate-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.coordinate-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #566176;
+  font-size: 11px;
+  font-weight: 650;
+}
 
 input:focus,
 select:focus,
@@ -570,7 +633,8 @@ textarea:focus {
 
 .empty-state svg { color: #a6afbd; }
 .empty-state h3 { margin: 8px 0 4px; color: #354057; font-size: 14px; }
-.empty-state p { margin: 0; }
+.empty-state p { max-width: 440px; margin: 0 auto; line-height: 1.5; }
+.empty-state .empty-action { margin-top: 14px; }
 
 .error-message {
   margin: 0 0 12px;
