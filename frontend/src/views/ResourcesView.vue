@@ -218,7 +218,10 @@
       <div v-else class="empty-state">
         <Ambulance :size="28" aria-hidden="true" />
         <h3>{{ resources.length ? 'No matching units' : 'No resources yet' }}</h3>
-        <p>{{ resources.length ? 'Try changing the search or status filter.' : 'Add a response unit to start managing your fleet.' }}</p>
+        <p>{{ resources.length ? 'Try changing the search or status filter.' : 'Register your response units first. Then link responders to them and they can be dispatched to incidents.' }}</p>
+        <button v-if="!resources.length" class="primary-button empty-action" type="button" @click="openCreateForm">
+          <Plus :size="17" aria-hidden="true" /> Add first unit
+        </button>
       </div>
     </section>
   </section>
@@ -237,9 +240,11 @@ import {
   UserRound,
   X
 } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
 import api, { errorMessage as apiError } from '../services/api'
 import { connectStream } from '../services/stream'
 import { formatLastSeen, progressLabel } from '../services/units'
+import { confirmAction, notify } from '../services/feedback'
 
 const linkingId = ref('')
 const operatorEmail = ref('')
@@ -259,6 +264,7 @@ async function setOperator(resource, email) {
   try {
     await api.put(`/resources/${resource._id}/operator`, { email })
     linkingId.value = ''
+    notify(`${email} linked to ${resource.name}.`)
     await loadData({ quiet: true })
   } catch (error) {
     loadError.value = apiError(error, 'Unable to update the unit operator.')
@@ -272,11 +278,18 @@ function saveOperator(resource) {
 }
 
 async function removeCrewMember(resource, member) {
-  if (!window.confirm(`Remove ${member.username} from ${resource.name}?`)) return
+  const confirmed = await confirmAction({
+    title: `Remove ${member.username} from ${resource.name}?`,
+    message: 'They will no longer see this unit\'s dispatches in the field app.',
+    confirmLabel: 'Remove',
+    danger: true
+  })
+  if (!confirmed) return
   savingOperator.value = true
   loadError.value = ''
   try {
     await api.delete(`/resources/${resource._id}/crew/${member.id}`)
+    notify(`${member.username} removed from ${resource.name}.`)
     await loadData({ quiet: true })
   } catch (error) {
     loadError.value = apiError(error, 'Unable to remove this person.')
@@ -324,7 +337,14 @@ const filteredResources = computed(() => resources.value.filter((resource) => {
   return matchesSearch && (statusFilter.value === 'all' || resource.status === statusFilter.value)
 }))
 
+const route = useRoute()
+const router = useRouter()
+
 onMounted(() => {
+  if (route.query.new) {
+    openCreateForm()
+    router.replace({ query: {} })
+  }
   loadData()
   closeStream = connectStream({
     'unit:status': scheduleReload,
@@ -417,12 +437,14 @@ async function saveResource() {
   saving.value = true
   formError.value = ''
   const payload = { ...form }
+  const editing = Boolean(editingResource.value)
   try {
-    if (editingResource.value) {
+    if (editing) {
       await api.patch(`/resources/${editingResource.value._id}`, payload)
     } else {
       await api.post('/resources', payload)
     }
+    notify(editing ? `${payload.name} updated.` : `${payload.name} added to the fleet.`)
     closeForm()
     await loadData()
   } catch (error) {
@@ -444,6 +466,10 @@ async function updateAssignment(resource) {
       : item)
     assignmentSelections[resource._id] = response.data.assignedIncident?._id || ''
     lastAssigned[resource._id] = assignmentSelections[resource._id]
+    const incident = response.data.assignedIncident
+    notify(incident
+      ? `${resource.name} dispatched to ${incident.code || incident.title || 'the incident'}.`
+      : `${resource.name} released and available.`)
   } catch (error) {
     loadError.value = error.response?.data?.message || 'Unable to update the resource assignment.'
     if (error.response?.status === 409) {
@@ -456,13 +482,20 @@ async function updateAssignment(resource) {
 }
 
 async function removeResource(resource) {
-  if (!window.confirm(`Remove ${resource.name} (${resource.unitCode}) from the fleet?`)) return
+  const confirmed = await confirmAction({
+    title: `Remove ${resource.name} (${resource.unitCode})?`,
+    message: 'The unit is taken out of the fleet and its crew is unlinked. This cannot be undone.',
+    confirmLabel: 'Remove unit',
+    danger: true
+  })
+  if (!confirmed) return
   deletingResource.value = resource._id
   loadError.value = ''
   try {
     await api.delete(`/resources/${resource._id}`)
     resources.value = resources.value.filter((item) => item._id !== resource._id)
     delete assignmentSelections[resource._id]
+    notify(`${resource.name} removed from the fleet.`)
   } catch (error) {
     loadError.value = error.response?.data?.message || 'Unable to remove this resource.'
   } finally {
@@ -874,7 +907,13 @@ select:focus {
 }
 
 .empty-state p {
-  margin: 0;
+  max-width: 420px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.empty-state .empty-action {
+  margin-top: 14px;
 }
 
 .error-message {

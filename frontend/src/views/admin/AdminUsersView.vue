@@ -171,6 +171,7 @@ import { connectStream } from '../../services/stream'
 import { getUser } from '../../services/session'
 import { formatDateTime } from '../../services/format'
 import ConsoleModal from '../../components/ConsoleModal.vue'
+import { notify } from '../../services/feedback'
 
 const me = getUser()
 const users = ref([])
@@ -249,6 +250,7 @@ async function submit() {
   formError.value = ''
   try {
     const { type, user } = dialog.value
+    let done = ''
     if (type === 'create') {
       const body = { username: form.username, email: form.email, password: form.password, role: form.role }
       if (form.role === 'responder') {
@@ -260,29 +262,37 @@ async function submit() {
         }
       }
       await api.post('/admin/users', body)
+      done = `Account ${form.username} created.`
       await load()
     } else if (type === 'unit') {
       const { data } = await api.patch(`/admin/users/${user._id}`, { unit: form.unitId || null })
       replaceUser(data)
+      done = form.unitId ? `${user.username} linked to the unit.` : `${user.username} unlinked from their unit.`
     } else if (type === 'role') {
       if (form.role !== user.role) {
         const { data } = await api.patch(`/admin/users/${user._id}`, { role: form.role })
         replaceUser(data)
+        const roleNames = { admin: 'an administrator', dispatcher: 'a dispatcher', responder: 'a field unit' }
+        done = `${user.username} is now ${roleNames[form.role] || form.role}.`
       }
     } else if (type === 'reset') {
       await api.post(`/admin/users/${user._id}/reset-password`, { password: form.password })
+      done = `Password reset for ${user.username}.`
     } else if (type === 'delete') {
       await api.delete(`/admin/users/${user._id}`)
       users.value = users.value.filter((u) => u._id !== user._id)
-      notice.value = `Deleted ${user.username}.`
+      done = `Deleted ${user.username}.`
     } else if (type === 'suspend') {
       const { data } = await api.post(`/admin/users/${user._id}/suspend`, { reason: form.reason })
       replaceUser(data)
+      done = `${user.username} suspended.`
+      // Needs action from the admin, so it stays on the page instead of fading.
       notice.value = data.unitStillDispatched
         ? `${user.username} is suspended, but ${data.unitStillDispatched} is still on a dispatch. Release it from the incident.`
         : ''
     }
     dialog.value = null
+    if (done) notify(done)
   } catch (err) {
     formError.value = err.response?.data?.message || err.message || 'That did not work. Please try again.'
   } finally {
@@ -295,6 +305,7 @@ async function reactivate(user) {
   try {
     const { data } = await api.post(`/admin/users/${user._id}/reactivate`)
     replaceUser(data)
+    notify(`${user.username} reactivated.`)
   } catch (err) {
     error.value = err.response?.data?.message || 'Unable to reactivate this account.'
   }

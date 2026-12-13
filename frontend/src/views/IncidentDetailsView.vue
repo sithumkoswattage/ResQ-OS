@@ -123,6 +123,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import api, { errorMessage as apiError } from '../services/api'
 import { connectStream } from '../services/stream'
 import { formatEta, formatLastSeen, progressLabel } from '../services/units'
+import { confirmAction, notify } from '../services/feedback'
 
 const route = useRoute()
 const incident = ref(null)
@@ -243,6 +244,7 @@ async function dispatch(unit) {
   nearbyError.value = ''
   try {
     await api.patch(`/resources/${unit._id}/assignment`, { incidentId: incident.value._id })
+    notify(`${unit.name} dispatched to ${incident.value.code}.`)
   } catch (error) {
     nearbyError.value = apiError(error, 'Unable to dispatch this unit.')
   } finally {
@@ -252,11 +254,17 @@ async function dispatch(unit) {
 }
 
 async function release(resource) {
-  if (!window.confirm(`Release ${resource.name} from this incident?`)) return
+  const confirmed = await confirmAction({
+    title: `Release ${resource.name} from this incident?`,
+    message: 'The unit stops working on this incident and becomes available for other dispatches.',
+    confirmLabel: 'Release unit'
+  })
+  if (!confirmed) return
   busyId.value = resource._id
   errorMessage.value = ''
   try {
     await api.patch(`/resources/${resource._id}/assignment`, { incidentId: null })
+    notify(`${resource.name} released and available.`)
   } catch (error) {
     errorMessage.value = apiError(error, 'Unable to release this unit.')
   } finally {

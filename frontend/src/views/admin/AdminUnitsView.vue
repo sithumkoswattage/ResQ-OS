@@ -62,6 +62,11 @@
           </tbody>
         </table>
       </div>
+      <div v-else-if="!units.length" class="c-empty">
+        <strong class="c-empty-title">No units registered yet</strong>
+        <p>Start here: register each response unit, then link responder accounts to it as crew. Dispatchers can only send units that exist here.</p>
+        <button class="c-btn primary" type="button" @click="openDialog('create')"><Plus :size="16" /> Register first unit</button>
+      </div>
       <p v-else class="c-empty">No units match.</p>
     </section>
 
@@ -124,6 +129,7 @@ import api from '../../services/api'
 import { connectStream } from '../../services/stream'
 import { timeAgo, titleCase } from '../../services/format'
 import ConsoleModal from '../../components/ConsoleModal.vue'
+import { confirmAction, notify } from '../../services/feedback'
 
 const units = ref([])
 const loading = ref(true)
@@ -183,23 +189,32 @@ async function submit() {
   formError.value = ''
   try {
     const { type, unit } = dialog.value
+    let done = ''
     if (type === 'create') {
       await api.post('/resources', {
         unitCode: form.unitCode, name: form.name, type: form.type,
         status: form.status, latitude: form.latitude, longitude: form.longitude
       })
+      done = `${form.unitCode} registered.`
     } else if (type === 'suspend') {
       await api.post(`/admin/units/${unit._id}/suspend`, { reason: form.reason, force: needsForce.value })
+      done = `${unit.unitCode} suspended.`
     } else if (type === 'crew') {
-      if (form.email) await api.put(`/resources/${unit._id}/operator`, { email: form.email.toLowerCase() })
+      if (form.email) {
+        const email = form.email.toLowerCase()
+        await api.put(`/resources/${unit._id}/operator`, { email })
+        notify(`${email} added to ${unit.unitCode}.`)
+      }
       await load()
       form.email = ''
       busy.value = false
       return // keep the dialog open so more people can be added or removed
     } else if (type === 'delete') {
       await api.delete(`/resources/${unit._id}`)
+      done = `${unit.unitCode} removed.`
     }
     dialog.value = null
+    if (done) notify(done)
     await load()
   } catch (err) {
     if (err.response?.data?.code === 'unit_dispatched') {
@@ -214,10 +229,19 @@ async function submit() {
 }
 
 async function removeMember(member) {
+  const unit = dialog.value.unit
+  const confirmed = await confirmAction({
+    title: `Remove ${member.username} from ${unit.unitCode}?`,
+    message: 'They will no longer see this unit\'s dispatches in the field app.',
+    confirmLabel: 'Remove',
+    danger: true
+  })
+  if (!confirmed) return
   busy.value = true
   formError.value = ''
   try {
-    await api.delete(`/resources/${dialog.value.unit._id}/crew/${member.id}`)
+    await api.delete(`/resources/${unit._id}/crew/${member.id}`)
+    notify(`${member.username} removed from ${unit.unitCode}.`)
     await load()
   } catch (err) {
     formError.value = err.response?.data?.message || 'Unable to remove this person.'
@@ -230,6 +254,7 @@ async function reactivate(unit) {
   error.value = ''
   try {
     await api.post(`/admin/units/${unit._id}/reactivate`)
+    notify(`${unit.unitCode} reactivated.`)
     await load()
   } catch (err) {
     error.value = err.response?.data?.message || 'Unable to reactivate this unit.'
