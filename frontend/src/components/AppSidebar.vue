@@ -7,7 +7,7 @@
     <nav class="sidebar-nav">
       <RouterLink
         to="/dispatcher"
-        end
+        active-class="is-parent"
         class="sidebar-link"
       >
         <LayoutDashboard :size="20" />
@@ -111,7 +111,8 @@ const isAdmin = getRole() === 'admin'
   color: white;
 }
 
-.sidebar-link.router-link-active {
+.sidebar-link.router-link-active,
+.sidebar-link.router-link-exact-active {
   background-color: #4f46e5;
   color: white;
 }

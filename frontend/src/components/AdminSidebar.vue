@@ -3,7 +3,7 @@
     <div class="logo">ResQ-OS <small>Admin</small></div>
 
     <nav class="sidebar-nav">
-      <RouterLink to="/admin" end class="sidebar-link"><LayoutDashboard :size="20" /><span>Overview</span></RouterLink>
+      <RouterLink to="/admin" active-class="is-parent" class="sidebar-link"><LayoutDashboard :size="20" /><span>Overview</span></RouterLink>
       <RouterLink to="/admin/users" class="sidebar-link"><Users :size="20" /><span>Accounts</span></RouterLink>
       <RouterLink to="/admin/units" class="sidebar-link"><Ambulance :size="20" /><span>Units</span></RouterLink>
       <RouterLink to="/admin/audit" class="sidebar-link"><ScrollText :size="20" /><span>Activity log</span></RouterLink>
@@ -25,7 +25,7 @@ import { LayoutDashboard, Users, Ambulance, ScrollText, MapPinned } from 'lucide
 .sidebar-nav { display: flex; flex-direction: column; gap: 8px; padding: 16px 12px; }
 .sidebar-link { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 8px; color: #cbd5e1; text-decoration: none; transition: background-color 0.2s, color 0.2s; }
 .sidebar-link:hover { background-color: #334155; color: white; }
-.sidebar-link.router-link-active { background-color: #4f46e5; color: white; }
+.sidebar-link.router-link-active, .sidebar-link.router-link-exact-active { background-color: #4f46e5; color: white; }
 .sidebar-link svg { flex-shrink: 0; }
 .divider { height: 1px; margin: 8px 4px; background: #1e293b; }
 </style>
