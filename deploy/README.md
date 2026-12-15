@@ -18,16 +18,19 @@ Result: the app at `http://resqos-xxxxx.<region>.cloudapp.azure.com` (port 80, M
    If the student tenant blocks this, run the Terraform/Ansible steps by hand after `az login` (see section 5).
 
 ## 2. Start Jenkins
+To run Jenkins on your own machine (skip this if you already have a Jenkins server):
 ```bash
 docker compose -f jenkins/docker-compose.yml up -d --build
 docker compose -f jenkins/docker-compose.yml logs jenkins | grep -A2 password   # first-run unlock code
 ```
 Open http://localhost:8080, install suggested plugins.
 
+Both pipelines run on an agent with the label `rootless-docker`, so give that label to the node that should run them (Manage Jenkins > Nodes). The node needs Docker, Terraform, Ansible and curl.
+
 ## 3. Add credentials (Manage Jenkins > Credentials > Global)
 | ID | Kind | Value |
 |---|---|---|
-| `dockerhub-creds` | Username with password | Docker Hub user + access token |
+| `DOCKER_HUB` | Username with password | Docker Hub user + access token |
 | `azure-client-id` | Secret text | appId |
 | `azure-client-secret` | Secret text | password |
 | `azure-tenant-id` | Secret text | tenant |
@@ -36,10 +39,19 @@ Open http://localhost:8080, install suggested plugins.
 
 ## 4. Create the two pipelines
 New Item > Pipeline > "Pipeline script from SCM" > Git > this repo, branch `main`:
-- `resqos-images`, script path `jenkins/images.Jenkinsfile`
-- `resqos-deploy`, script path `jenkins/deploy.Jenkinsfile`
+- `ResQ-OS-CI`, script path `jenkins/images.Jenkinsfile`
+- `ResQ-OS-CD`, script path `jenkins/deploy.Jenkinsfile`
 
-Run `resqos-images` first (set `DOCKERHUB_USER`), then `resqos-deploy` (same `DOCKERHUB_USER`, `ACTION=apply`). The last stage prints the live URL.
+Run `ResQ-OS-CI` first. `DOCKERHUB_USER` must match the username in the `DOCKER_HUB` credential. Then run `ResQ-OS-CD` with:
+
+| Parameter | Value |
+|---|---|
+| `DOCKERHUB_USER` | Same username as in `ResQ-OS-CI` |
+| `IMAGE_TAG` | Build number of the `ResQ-OS-CI` run to deploy (default `latest`) |
+| `SSH_SOURCE_ADDRESS_PREFIX` | Required. Public IPv4 address of the Jenkins agent with `/32`, e.g. `203.0.113.10/32`. Only this address can SSH into the VM |
+| `ACTION` | `apply` |
+
+The pipeline pauses after `terraform plan`: review the plan in the build log, then click **Approve and continue**. The last stage checks `/api/health` and prints the live URL.
 
 Create the first admin (once):
 ```bash
@@ -50,7 +62,8 @@ cd /opt/resqos && sudo docker compose exec backend node createAdmin.js
 ## 5. Manual run (no Jenkins)
 ```bash
 az login
-cd deploy/terraform && terraform init && terraform apply
+cd deploy/terraform && terraform init
+terraform apply -var ssh_source_address_prefix=<your-public-ip>/32
 terraform output -raw ssh_private_key > ../ansible/key.pem && chmod 600 ../ansible/key.pem
 cd ../ansible
 printf "[resqos]\n$(cd ../terraform && terraform output -raw public_ip) ansible_user=azureuser ansible_ssh_private_key_file=key.pem\n" > inventory.ini
@@ -59,6 +72,6 @@ ansible-playbook -i inventory.ini playbook.yml -e dockerhub_user=YOU -e image_ta
 ```
 
 ## Notes
-- Terraform state lives in the Jenkins workspace (`jenkins_home` volume). Keep that volume, or `destroy` won't find the resources.
+- Terraform state lives in the Jenkins workspace (the `jenkins_home` volume when using the local Jenkins above). Keep that workspace, or Terraform will lose track of the resources it created.
 - If apply says the VM size or region is unavailable, change `location` / `vm_size` in `deploy/terraform/variables.tf`.
-- Run the deploy pipeline with `ACTION=destroy` when you're done so credit isn't used.
+- `ACTION=destroy` is currently disabled in the pipeline and stops with an error. When you're done, delete the `resqos-rg` resource group in the Azure portal so credit isn't used. This permanently removes the VM and its database.

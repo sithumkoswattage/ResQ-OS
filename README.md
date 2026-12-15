@@ -3,7 +3,7 @@ Emergency Response and Resource Dispatch Platform
 
 ## Dispatcher resources and Command Center
 
-The dispatcher Resources, Incidents, and Command Center pages use the authenticated backend API and MongoDB. Start the backend with `npm start` from `backend` and the frontend with `npm run dev` from `frontend`. Configure the backend's `MONGO_URI` and `JWT_SECRET`; the frontend API defaults to `http://localhost:5000/api` and can be overridden with `VITE_API_URL`.
+The dispatcher Resources, Incidents, and Command Center pages use the authenticated backend API and MongoDB. Start the backend with `npm start` from `backend` and the frontend with `npm run dev` from `frontend`. Configure the backend's `MONGO_URI` and `JWT_SECRET`; the frontend calls `/api`, which the dev server forwards to `http://localhost:5000`, and this can be overridden with `VITE_API_URL`.
 
 ## Account registration
 
@@ -36,6 +36,10 @@ For a local development database, run `npm run seed:initial` from `backend` to p
 - Backend configuration is documented in `backend/.env.example`. The API sends security headers, rate-limits login and registration, and only allows the origins listed in `CORS_ORIGINS`.
 - Run everything with `JWT_SECRET=<random> docker compose up --build` (app on http://localhost:8080). Tests: `npm test` in `backend` (set `TEST_MONGO_URI` to include the database integration tests).
 - API reference: [API_CONTRACT.md](API_CONTRACT.md). Frontend work list: [FRONTEND_TASKS.md](FRONTEND_TASKS.md).
+
+## Deployment
+
+Jenkins builds the Docker images and deploys them to an Azure VM with Terraform and Ansible. See the [deployment guide](deploy/README.md) and the [CI/CD pipeline diagram](docs/cicd-diagram.png).
 
 ## Administrator account
 

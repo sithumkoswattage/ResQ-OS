@@ -1,5 +1,30 @@
-# Vue 3 + Vite
+# ResQ-OS frontend
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Vue 3 single-page app for dispatchers, field units and administrators. Built with Vite, Vue Router, Tailwind CSS and Leaflet maps.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## Run locally
+
+Start the backend first (see the [main README](../README.md)), then:
+
+```bash
+npm install
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run build` | Builds the production files into `dist/` |
+| `npm run preview` | Serves the production build locally |
+
+The API address defaults to `/api`. Set `VITE_API_URL` to use a different one.
+
+## Structure
+
+- `src/views`: pages, with the admin console in `src/views/admin`
+- `src/layouts`: dispatcher and admin page layouts
+- `src/components`: shared components such as the sidebars and navbar
+- `src/services`: API client, session, live updates and helpers
+- `src/router`: routes
+
+In production the app is served by nginx (`Dockerfile`, `nginx.conf`). The API is described in [API_CONTRACT.md](../API_CONTRACT.md).

@@ -1,5 +1,5 @@
-// Pipeline 1: build the backend and frontend imags and push them to Docker Hub.
-// Jenkins credential needed: "dockerhub-creds" (Username with password; use a Docker Hub access token).
+// Pipeline 1: build the backend and frontend images and push them to Docker Hub.
+// Jenkins credential needed: "DOCKER_HUB" (Username with password; use a Docker Hub access token).
 pipeline {
     agent {
         label 'rootless-docker'
