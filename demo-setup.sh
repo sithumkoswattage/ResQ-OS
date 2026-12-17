@@ -64,5 +64,5 @@ const User = require('./models/User');
 
 echo
 echo "Done. Sign in with the password you chose:"
-echo "  Dispatcher tab:  dispatcher"
-echo "  Field Unit tab:  res-104 (or res-101, med-103, pat-102, wtr-101)"
+echo "  Dispatcher:   dispatcher"
+echo "  Field units:  res-104 (or res-101, med-103, pat-102, wtr-101)"

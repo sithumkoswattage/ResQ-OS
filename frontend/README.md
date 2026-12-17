@@ -27,4 +27,4 @@ The API address defaults to `/api`. Set `VITE_API_URL` to use a different one.
 - `src/services`: API client, session, live updates and helpers
 - `src/router`: routes
 
-In production the app is served by nginx (`Dockerfile`, `nginx.conf`). The API is described in [API_CONTRACT.md](../API_CONTRACT.md).
+In production the app is served by nginx (`Dockerfile`, `nginx.conf`). The API is described in the [API contract](../docs/API_CONTRACT.md).

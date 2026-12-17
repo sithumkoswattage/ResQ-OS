@@ -55,7 +55,7 @@ Open http://localhost:8090. On a new database, choose **Create the first adminis
 
 Stop with `docker compose down`. Data is kept in the `mongo-data` volume; `docker compose down -v` deletes it.
 
-For sample incidents, units and logins, see the [demo guide](DEMO.md).
+For sample incidents, units and logins, see the [demo guide](docs/DEMO.md).
 
 ## Run for development
 
@@ -140,7 +140,7 @@ Every endpoint except sign-in, sign-up, first-run setup and the health check req
 | `GET /api/alerts` | List alerts (`status=all\|read\|unread`, `category=all\|incidents\|resources`) |
 | `PATCH /api/alerts/:id/read`, `PATCH /api/alerts/read-all` | Mark alerts as read |
 
-Field unit, administrator and live-update endpoints are in the [API contract](API_CONTRACT.md).
+Field unit, administrator and live-update endpoints are in the [API contract](docs/API_CONTRACT.md).
 
 ## Known limitations
 
@@ -155,4 +155,4 @@ Field unit, administrator and live-update endpoints are in the [API contract](AP
 | `backend/` | API, database models, tests and setup scripts |
 | `jenkins/` | CI and CD pipelines, and an image for running Jenkins locally |
 | `deploy/` | Terraform, Ansible and the production Compose file |
-| `docs/` | CI/CD diagram |
+| `docs/` | Demo guide, API contract, frontend task list and CI/CD diagram |

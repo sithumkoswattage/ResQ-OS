@@ -19,7 +19,7 @@ npm start
 # terminal 2
 cd frontend && npm install && npm run dev              # http://localhost:5173 (proxies /api to :5000)
 ```
-Full stack in containers instead: `JWT_SECRET=<random> docker compose up --build`, then http://localhost:8080.
+Full stack in containers instead: `JWT_SECRET=<random> docker compose up --build`, then http://localhost:8090.
 
 Branch: work on a feature branch off `feature/nearest-unit-dispatch` (or after Sithum merges it into `main`), so you get the backend changes.
 

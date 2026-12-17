@@ -1,7 +1,7 @@
 import api from './api'
 
 // Opens the Server-Sent Events stream and keeps it open.
-// `handlers` maps event names (see API_CONTRACT.md) to callbacks receiving the
+// `handlers` maps event names (see docs/API_CONTRACT.md) to callbacks receiving the
 // parsed JSON payload. `onReconnect` runs after every reconnect (not the first
 // connect), so callers can reload data missed while disconnected.
 // Returns a function that closes the stream for good.

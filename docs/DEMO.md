@@ -27,8 +27,8 @@ bash demo-setup.sh 'choose-a-password'
 
 This adds sample incidents and five units, plus these logins, all with the password you chose:
 
-- Dispatcher tab: `dispatcher`
-- Field Unit tab: `res-101`, `med-103`, `res-104`, `pat-102`, `wtr-101`
+- Dispatcher: `dispatcher`
+- Field units: `res-101`, `med-103`, `res-104`, `pat-102`, `wtr-101`
 
 It is safe to run again; existing records are kept.
 
@@ -44,8 +44,8 @@ ssh -L 8090:localhost:8090 user@10.50.80.2    # keep this window open
 
 Then browse to `http://localhost:8090` on that computer. Type the `http://` in full; Edge may otherwise switch to https and fail.
 
-- **Dispatcher:** a normal browser window, Dispatcher tab.
-- **Field unit:** a private/incognito window, **Field Unit** tab, e.g. `res-104`.
+- **Dispatcher:** a normal browser window; sign in as `dispatcher`.
+- **Field unit:** a private/incognito window; sign in as a field unit, e.g. `res-104`.
 - **Location:** a desktop has no GPS. In the field window press F12, then ⋮ → More tools → **Sensors**, and choose a location (e.g. Colombo). Allow location when the browser asks.
 - Use `localhost`, not the computer's IP address: browsers only share location on `localhost` or HTTPS.
 
