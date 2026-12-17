@@ -9,8 +9,8 @@ pipeline {
            description: 'Your Docker Hub username')
 
     string(name: 'IMAGE_TAG',
-           defaultValue: 'latest',
-           description: 'Image tag to deploy')
+           defaultValue: '',
+           description: 'Required. Build number of the ResQ-OS-CI run to deploy, e.g. 8')
 
     string(name: 'SSH_SOURCE_ADDRESS_PREFIX',
            defaultValue: '',
@@ -30,6 +30,27 @@ pipeline {
   stages {
     stage('Checkout') {
       steps { checkout scm }
+    }
+    // Deploy one exact CI build, never "latest", so it is always clear what is running.
+    // Checked first, so a wrong number stops the run before Azure is touched.
+    stage('Check image tag') {
+      when { expression { params.ACTION == 'apply' } }
+      steps {
+        sh '''
+          case "$IMAGE_TAG" in
+            ""|*[!0-9]*)
+              echo "IMAGE_TAG must be a ResQ-OS-CI build number, for example 8 (got: '$IMAGE_TAG')"
+              exit 1 ;;
+          esac
+          for IMAGE in resq-os-backend resq-os-frontend; do
+            docker manifest inspect "$DOCKERHUB_USER/$IMAGE:$IMAGE_TAG" > /dev/null || {
+              echo "Could not find $DOCKERHUB_USER/$IMAGE:$IMAGE_TAG on Docker Hub. Did ResQ-OS-CI build $IMAGE_TAG finish?"
+              exit 1
+            }
+            echo "Found $DOCKERHUB_USER/$IMAGE:$IMAGE_TAG"
+          done
+        '''
+      }
     }
     stage('Terraform init') {
       steps { dir('deploy/terraform') { sh 'terraform init -input=false' } }

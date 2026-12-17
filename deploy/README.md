@@ -47,11 +47,13 @@ Run `ResQ-OS-CI` first. `DOCKERHUB_USER` must match the username in the `DOCKER_
 | Parameter | Value |
 |---|---|
 | `DOCKERHUB_USER` | Same username as in `ResQ-OS-CI` |
-| `IMAGE_TAG` | Build number of the `ResQ-OS-CI` run to deploy (default `latest`) |
+| `IMAGE_TAG` | Required. Build number of the `ResQ-OS-CI` run to deploy, e.g. `8`. `latest` is not accepted |
 | `SSH_SOURCE_ADDRESS_PREFIX` | Required. Public IPv4 address of the Jenkins agent with `/32`, e.g. `203.0.113.10/32`. Only this address can SSH into the VM |
 | `ACTION` | `apply` |
 
-The pipeline pauses after `terraform plan`: review the plan in the build log, then click **Approve and continue**. The last stage checks `/api/health` and prints the live URL.
+The pipeline first checks that both images with that build number are on Docker Hub, and stops if they are not. To roll back, run it again with an older build number.
+
+It then pauses after `terraform plan`: review the plan in the build log, then click **Approve and continue**. The last stage checks `/api/health` and prints the live URL.
 
 Create the first admin (once):
 ```bash
@@ -67,7 +69,7 @@ terraform apply -var ssh_source_address_prefix=<your-public-ip>/32
 terraform output -raw ssh_private_key > ../ansible/key.pem && chmod 600 ../ansible/key.pem
 cd ../ansible
 printf "[resqos]\n$(cd ../terraform && terraform output -raw public_ip) ansible_user=azureuser ansible_ssh_private_key_file=key.pem\n" > inventory.ini
-ansible-playbook -i inventory.ini playbook.yml -e dockerhub_user=YOU -e image_tag=latest \
+ansible-playbook -i inventory.ini playbook.yml -e dockerhub_user=YOU -e image_tag=<ci-build-number> \
   -e jwt_secret=$(openssl rand -hex 32) -e public_url=http://$(cd ../terraform && terraform output -raw fqdn)
 ```
 
