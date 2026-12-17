@@ -50,6 +50,17 @@ pipeline {
     stage('Terraform init') {
       steps { dir('deploy/terraform') { sh 'terraform init -input=false' } }
     }
+    // Catches formatting, Terraform and playbook mistakes before anything is planned or deployed.
+    stage('Check configuration') {
+      steps {
+        sh '''
+          terraform -chdir=deploy/terraform fmt -check -diff
+          terraform -chdir=deploy/terraform validate
+          cd deploy/ansible
+          ansible-playbook -i localhost, --syntax-check playbook.yml
+        '''
+      }
+    }
     stage('Terraform plan') {
       steps {
         dir('deploy/terraform') {
@@ -59,7 +70,6 @@ pipeline {
                 echo "SSH_SOURCE_ADDRESS_PREFIX is required"
                 exit 1
               }
-              terraform validate
               terraform plan -input=false -out=tfplan
             '''
           }

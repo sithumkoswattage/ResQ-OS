@@ -52,6 +52,8 @@ Run `ResQ-OS-CI` first. `DOCKERHUB_USER` must match the username in the `DOCKER_
 
 The pipeline first checks that both images with that build number are on Docker Hub, and stops if they are not. To roll back, run it again with an older build number.
 
+Next it checks the Terraform formatting and configuration and the Ansible playbook syntax. If Terraform formatting fails, run `terraform fmt` in `deploy/terraform` and commit the result.
+
 It then pauses after `terraform plan`: review the plan in the build log, then click **Approve and continue**. The last stage checks `/api/health` and prints the live URL.
 
 Create the first admin (once):
