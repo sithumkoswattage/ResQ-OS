@@ -136,6 +136,11 @@ router.patch('/:id/assignment', async (req, res) => {
             if (resource.status === 'offline' || resource.status === 'suspended') {
                 return res.status(409).json({ message: `A ${resource.status} resource cannot be dispatched.` });
             }
+            // Never move a unit straight from one incident to another: the second of two
+            // dispatchers would silently take it from the first.
+            if (resource.assignedIncident) {
+                return res.status(409).json({ message: 'This unit is already dispatched. Release it before assigning it again.' });
+            }
             const incident = await Incident.findById(incidentId);
             if (!incident) return res.status(404).json({ message: 'Incident not found.' });
             if (incident.status !== 'active') {
@@ -220,6 +225,8 @@ router.put('/:id/operator', async (req, res) => {
         // Adds the person to the unit's crew; people already on it stay.
         user.unit = resource._id;
         await user.save();
+        // Once a unit has a crew, it is only available while someone is on duty.
+        await takeOfflineIfNobodyOnDuty(resource._id);
         await audit.fromReq(req, 'resource.operator_linked', {
             targetType: 'resource', targetId: resource._id, summary: `Added "${user.username}" to the crew of ${resource.unitCode}`
         });

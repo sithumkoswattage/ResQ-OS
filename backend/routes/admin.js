@@ -224,6 +224,7 @@ router.post('/users', async (req, res) => {
             await audit.fromReq(req, 'resource.operator_linked', {
                 targetType: 'resource', targetId: choice.unit._id, summary: `Linked "${username}" to ${choice.unit.unitCode}`
             });
+            await takeOfflineIfNobodyOnDuty(choice.unit._id);
         }
         await user.populate('unit', 'unitCode name status');
         return res.status(201).json(publicUser(user));
@@ -293,6 +294,7 @@ router.patch('/users/:id', async (req, res) => {
             await audit.fromReq(req, 'resource.operator_linked', {
                 targetType: 'resource', targetId: linkedUnit._id, summary: `Linked "${user.username}" to ${linkedUnit.unitCode}`
             });
+            await takeOfflineIfNobodyOnDuty(linkedUnit._id);
         }
         await user.populate('unit', 'unitCode name status');
         await audit.fromReq(req, 'user.updated', {
