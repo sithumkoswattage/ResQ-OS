@@ -155,4 +155,4 @@ Field unit, administrator and live-update endpoints are in the [API contract](do
 | `backend/` | API, database models, tests and setup scripts |
 | `jenkins/` | CI and CD pipelines, and an image for running Jenkins locally |
 | `deploy/` | Terraform, Ansible and the production Compose file |
-| `docs/` | Demo guide, API contract, frontend task list and CI/CD diagram |
+| `docs/` | Demo guide, API contract and CI/CD diagram |
