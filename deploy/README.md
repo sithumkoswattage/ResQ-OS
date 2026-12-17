@@ -49,7 +49,6 @@ Run `ResQ-OS-CI` first. `DOCKERHUB_USER` must match the username in the `DOCKER_
 | `DOCKERHUB_USER` | Same username as in `ResQ-OS-CI` |
 | `IMAGE_TAG` | Required. Build number of the `ResQ-OS-CI` run to deploy, e.g. `8`. `latest` is not accepted |
 | `SSH_SOURCE_ADDRESS_PREFIX` | Required. Public IPv4 address of the Jenkins agent with `/32`, e.g. `203.0.113.10/32`. Only this address can SSH into the VM |
-| `ACTION` | `apply` |
 
 The pipeline first checks that both images with that build number are on Docker Hub, and stops if they are not. To roll back, run it again with an older build number.
 
@@ -76,4 +75,4 @@ ansible-playbook -i inventory.ini playbook.yml -e dockerhub_user=YOU -e image_ta
 ## Notes
 - Terraform state lives in the Jenkins workspace (the `jenkins_home` volume when using the local Jenkins above). Keep that workspace, or Terraform will lose track of the resources it created.
 - If apply says the VM size or region is unavailable, change `location` / `vm_size` in `deploy/terraform/variables.tf`.
-- `ACTION=destroy` is currently disabled in the pipeline and stops with an error. When you're done, delete the `resqos-rg` resource group in the Azure portal so credit isn't used. This permanently removes the VM and its database.
+- The pipeline has no destroy option, but changing Terraform settings can still replace the VM and its database. Read the plan before approving, and abort if it says "destroyed" or "must be replaced". When you're done with the project, delete the `resqos-rg` resource group in the Azure portal so credit isn't used. This permanently removes the VM and its database.

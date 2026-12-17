@@ -15,10 +15,6 @@ pipeline {
     string(name: 'SSH_SOURCE_ADDRESS_PREFIX',
            defaultValue: '',
            description: 'University public IPv4 address with /32')
-
-    choice(name: 'ACTION',
-           choices: ['apply', 'destroy'],
-           description: 'destroy removes Azure infrastructure')
   }
   environment {
     ARM_CLIENT_ID       = credentials('azure-client-id')
@@ -34,7 +30,6 @@ pipeline {
     // Deploy one exact CI build, never "latest", so it is always clear what is running.
     // Checked first, so a wrong number stops the run before Azure is touched.
     stage('Check image tag') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         sh '''
           case "$IMAGE_TAG" in
@@ -55,14 +50,7 @@ pipeline {
     stage('Terraform init') {
       steps { dir('deploy/terraform') { sh 'terraform init -input=false' } }
     }
-    stage('Terraform destroy') {
-      when { expression { params.ACTION == 'destroy' } }
-      steps {
-        error('Destroy is temporarily disabled. Do not delete Azure resources during initial deployment.')
-      }
-    }
     stage('Terraform plan') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         dir('deploy/terraform') {
           withEnv(["TF_VAR_ssh_source_address_prefix=${params.SSH_SOURCE_ADDRESS_PREFIX}"]) {
@@ -80,7 +68,6 @@ pipeline {
     }
 
     stage('Approve Azure infrastructure') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         input message: 'Review the Terraform plan. Approve creation of Azure resources?',
               ok: 'Approve and continue'
@@ -88,7 +75,6 @@ pipeline {
     }
 
     stage('Terraform apply') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         dir('deploy/terraform') {
           sh 'terraform apply -input=false tfplan'
@@ -96,7 +82,6 @@ pipeline {
       }
     }
     stage('Deploy with Ansible') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         withCredentials([string(credentialsId: 'resqos-jwt-secret', variable: 'JWT_SECRET')]) {
           sh '''
@@ -120,7 +105,6 @@ pipeline {
       }
     }
     stage('Smoke test') {
-      when { expression { params.ACTION == 'apply' } }
       steps {
         sh 'curl -fsS "$(cat deployed_url.txt)/api/health"'
         echo "Live at: ${readFile('deployed_url.txt').trim()}"
