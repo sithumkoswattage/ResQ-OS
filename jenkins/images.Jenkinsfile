@@ -25,6 +25,44 @@ pipeline {
             }
         }
 
+        // Runs every backend test, including the API tests that need a database.
+        // MongoDB and Node run in temporary containers, so the agent only needs Docker.
+        // A failed test stops the pipeline before any image is built or pushed.
+        stage('Run Backend Tests') {
+            steps {
+                sh '''
+                    NAME="resqos-test-$BUILD_NUMBER"
+
+                    cleanup() {
+                        docker rm -f -v "$NAME-mongo" >/dev/null 2>&1 || true
+                        docker network rm "$NAME" >/dev/null 2>&1 || true
+                    }
+                    trap cleanup EXIT
+                    cleanup
+
+                    docker network create "$NAME"
+                    docker run -d --name "$NAME-mongo" --network "$NAME" mongo:7
+
+                    tries=0
+                    until docker exec "$NAME-mongo" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; do
+                        tries=$((tries + 1))
+                        if [ "$tries" -ge 30 ]; then
+                            echo "MongoDB did not start"
+                            docker logs --tail 30 "$NAME-mongo"
+                            exit 1
+                        fi
+                        sleep 2
+                    done
+
+                    tar -C backend --exclude=./node_modules --exclude=./.env -cf - . |
+                      docker run --rm -i --network "$NAME" \
+                        -e TEST_MONGO_URI="mongodb://$NAME-mongo:27017" \
+                        node:22-alpine \
+                        sh -ec 'mkdir /app; cd /app; tar xf -; npm ci --no-audit --no-fund; npm test'
+                '''
+            }
+        }
+
         stage('Build Backend Image') {
             steps {
                 sh '''
